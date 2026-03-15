@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trò Chơi Xếp Hình - Shape Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Fredoka', 'Comic Sans MS', cursive, sans-serif;
+            background: linear-gradient(135deg, #FFD89B 0%, #FFC100 25%, #FF6B9D 75%, #FF1493 100%);
+            background-size: 400% 400%;
+            animation: gradientShift 8s ease infinite;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 50px;
+            padding: 40px;
+            max-width: 900px;
+            width: 95%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+            border: 8px solid #FFD700;
+        }
+
+        .title {
+            text-align: center;
+            font-size: 48px;
+            color: #FF1493;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 0 #FFD700;
+            animation: bounce 1s ease-in-out infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 24px;
+            color: #FF6B9D;
+            margin-bottom: 30px;
+        }
+
+        .game-area {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: 22px;
+            font-weight: bold;
+            color: #FF1493;
+            margin-bottom: 20px;
+            text-align: center;
+            grid-column: 1 / -1;
+        }
+
+        .shapes-bin {
+            background: linear-gradient(135deg, #FFE5E5 0%, #FFE5F0 100%);
+            border-radius: 30px;
+            padding: 25px;
+            border: 5px dashed #FF6B9D;
+            min-height: 250px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-content: flex-start;
+            justify-content: space-around;
+        }
+
+        .drop-zone {
+            background: linear-gradient(135deg, #E5F5FF 0%, #E5F0FF 100%);
+            border-radius: 30px;
+            padding: 25px;
+            border: 5px dashed #00A8FF;
+            min-height: 250px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            align-content: start;
+        }
+
+        .shape {
+            cursor: grab;
+            user-select: none;
+            transition: transform 0.2s;
+            filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.1));
+        }
+
+        .shape:active {
+            cursor: grabbing;
+            transform: scale(1.1) rotate(5deg);
+            filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.2));
+        }
+
+        .shape:hover {
+            transform: scale(1.05);
+        }
+
+        .slot {
+            background: rgba(255, 255, 255, 0.6);
+            border: 3px dashed #00A8FF;
+            border-radius: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 120px;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .slot.drag-over {
+            background: rgba(0, 168, 255, 0.2);
+            transform: scale(1.05);
+        }
+
+        .slot.filled {
+            border: 3px solid #00FF00;
+            background: rgba(0, 255, 0, 0.1);
+        }
+
+        .slot-label {
+            position: absolute;
+            top: 5px;
+            right: 10px;
+            font-size: 12px;
+            color: #999;
+            font-weight: bold;
+        }
+
+        /* SVG Shapes */
+        svg {
+            width: 80px;
+            height: 80px;
+        }
+
+        .slot svg {
+            width: 100px;
+            height: 100px;
+        }
+
+        /* Circle */
+        .circle {
+            background: radial-gradient(circle at 30% 30%, #FFB6C1, #FF69B4);
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Square */
+        .square {
+            background: linear-gradient(135deg, #87CEEB, #4169E1);
+            width: 80px;
+            height: 80px;
+            border-radius: 15px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transform: rotate(0deg);
+        }
+
+        /* Triangle */
+        .triangle {
+            width: 0;
+            height: 0;
+            border-left: 40px solid transparent;
+            border-right: 40px solid transparent;
+            border-bottom: 70px solid #FFD700;
+            display: inline-flex;
+        }
+
+        /* Star */
+        .star {
+            color: #FF6347;
+            font-size: 80px;
+            line-height: 1;
+            display: inline-flex;
+            filter: drop-shadow(0 3px 5px rgba(0,0,0,0.1));
+        }
+
+        .actions {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: linear-gradient(135deg, #FF6B9D, #FF1493);
+            color: white;
+            border: none;
+            padding: 15px 35px;
+            border-radius: 30px;
+            font-size: 20px;
+            font-weight: bold;
+            font-family: 'Fredoka', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 8px 15px rgba(255, 27, 147, 0.3);
+            user-select: none;
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 20px rgba(255, 27, 147, 0.4);
+        }
+
+        button:active {
+            transform: translateY(-1px);
+        }
+
+        .check-btn {
+            background: linear-gradient(135deg, #00D084, #00AA55);
+            box-shadow: 0 8px 15px rgba(0, 208, 132, 0.3);
+        }
+
+        .reset-btn {
+            background: linear-gradient(135deg, #FFB347, #FF8C00);
+            box-shadow: 0 8px 15px rgba(255, 140, 0, 0.3);
+        }
+
+        .feedback {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 28px;
+            min-height: 50px;
+            animation: popIn 0.6s ease;
+        }
+
+        @keyframes popIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.5);
+            }
+            50% {
+                transform: scale(1.1);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .success {
+            color: #00D084;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 208, 132, 0.3);
+        }
+
+        .emoji-burst {
+            font-size: 80px;
+            animation: burst 1s ease-out;
+        }
+
+        @keyframes burst {
+            0% {
+                opacity: 1;
+                transform: translate(0, 0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(var(--tx), var(--ty)) scale(0);
+            }
+        }
+
+        .progress {
+            text-align: center;
+            font-size: 20px;
+            color: #FF1493;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 25px;
+            }
+
+            .title {
+                font-size: 36px;
+            }
+
+            .game-area {
+                grid-template-columns: 1fr;
+            }
+
+            .shapes-bin, .drop-zone {
+                min-height: 200px;
+            }
+
+            button {
+                padding: 12px 25px;
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="title">🎨 Xếp Hình Vui Vẻ</div>
+        <div class="subtitle">Kéo hình vào vị trí đúng!</div>
+
+        <div class="progress">
+            <span id="matched">0</span> / <span id="total">4</span> hình đã xếp đúng ✨
+        </div>
+
+        <div class="game-area">
+            <div class="section-title">Chọn hình</div>
+
+            <div class="shapes-bin" id="shapesBin">
+                <!-- Shapes will be generated here -->
+            </div>
+
+            <div class="section-title">Xếp vào chỗ này</div>
+
+            <div class="drop-zone" id="dropZone">
+                <!-- Slots will be generated here -->
+            </div>
+        </div>
+
+        <div class="actions">
+            <button class="check-btn" onclick="checkAnswers()">✓ Kiểm Tra</button>
+            <button class="reset-btn" onclick="resetGame()">↻ Chơi Lại</button>
+        </div>
+
+        <div class="feedback" id="feedback"></div>
+    </div>
+
+    <script>
+        const shapes = [
+            { id: 'circle-1', name: 'circle', label: 'Hình Tròn 🔴' },
+            { id: 'circle-2', name: 'circle', label: 'Hình Tròn 🔴' },
+            { id: 'square-1', name: 'square', label: 'Hình Vuông 🔷' },
+            { id: 'square-2', name: 'square', label: 'Hình Vuông 🔷' },
+            { id: 'triangle-1', name: 'triangle', label: 'Hình Tam Giác 🔺' },
+            { id: 'triangle-2', name: 'triangle', label: 'Hình Tam Giác 🔺' },
+            { id: 'star-1', name: 'star', label: 'Hình Sao ⭐' },
+            { id: 'star-2', name: 'star', label: 'Hình Sao ⭐' },
+        ];
+
+        const slots = [
+            { id: 'slot-circle', type: 'circle', label: 'Tròn', emoji: '🔴' },
+            { id: 'slot-square', type: 'square', label: 'Vuông', emoji: '🔷' },
+            { id: 'slot-triangle', type: 'triangle', label: 'Tam Giác', emoji: '🔺' },
+            { id: 'slot-star', type: 'star', label: 'Sao', emoji: '⭐' },
+        ];
+
+        let draggedElement = null;
+        let shapePositions = {};
+
+        function renderShapes() {
+            const bin = document.getElementById('shapesBin');
+            bin.innerHTML = '';
+
+            shapes.forEach(shape => {
+                const shapeEl = document.createElement('div');
+                shapeEl.id = shape.id;
+                shapeEl.className = `shape ${shape.name}`;
+                shapeEl.draggable = true;
+                shapeEl.title = shape.label;
+
+                if (shape.name === 'star') {
+                    shapeEl.innerHTML = '⭐';
+                    shapeEl.style.fontSize = '60px';
+                }
+
+                shapeEl.addEventListener('dragstart', handleDragStart);
+                shapeEl.addEventListener('dragend', handleDragEnd);
+
+                bin.appendChild(shapeEl);
+            });
+        }
+
+        function renderSlots() {
+            const zone = document.getElementById('dropZone');
+            zone.innerHTML = '';
+
+            slots.forEach(slot => {
+                const slotEl = document.createElement('div');
+                slotEl.id = slot.id;
+                slotEl.className = 'slot';
+                slotEl.dataset.type = slot.type;
+
+                const label = document.createElement('div');
+                label.className = 'slot-label';
+                label.textContent = `${slot.emoji}`;
+                slotEl.appendChild(label);
+
+                slotEl.addEventListener('dragover', handleDragOver);
+                slotEl.addEventListener('drop', handleDrop);
+                slotEl.addEventListener('dragleave', handleDragLeave);
+
+                zone.appendChild(slotEl);
+            });
+        }
+
+        function handleDragStart(e) {
+            draggedElement = e.target;
+            e.target.style.opacity = '0.7';
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function handleDragEnd(e) {
+            e.target.style.opacity = '1';
+            document.querySelectorAll('.slot').forEach(slot => {
+                slot.classList.remove('drag-over');
+            });
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            e.currentTarget.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            e.currentTarget.classList.remove('drag-over');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('drag-over');
+
+            if (!draggedElement) return;
+
+            const shapeType = draggedElement.classList[1];
+            const slotType = e.currentTarget.dataset.type;
+            const slotId = e.currentTarget.id;
+            const shapeId = draggedElement.id;
+
+            // Store the position
+            shapePositions[shapeId] = slotId;
+
+            // Clear other shapes in this slot if any
+            document.querySelectorAll('.slot').forEach(slot => {
+                const shapes = slot.querySelectorAll('.shape');
+                shapes.forEach(s => {
+                    if (shapePositions[s.id] === slotId && s.id !== shapeId) {
+                        delete shapePositions[s.id];
+                        s.style.display = 'none';
+                    }
+                });
+            });
+
+            // Clear any existing shape in this slot
+            const existingShapes = e.currentTarget.querySelectorAll('.shape');
+            existingShapes.forEach(s => {
+                if (s.id !== shapeId) {
+                    delete shapePositions[s.id];
+                    s.remove();
+                }
+            });
+
+            // Clone the shape into the slot
+            const clonedShape = draggedElement.cloneNode(true);
+            clonedShape.draggable = false;
+            clonedShape.style.cursor = 'default';
+            clonedShape.style.width = '100px';
+            clonedShape.style.height = '100px';
+            if (clonedShape.classList.contains('star')) {
+                clonedShape.style.fontSize = '80px';
+            }
+
+            // Remove old clone if exists
+            const oldClone = e.currentTarget.querySelector('.shape');
+            if (oldClone) oldClone.remove();
+
+            e.currentTarget.appendChild(clonedShape);
+            playSound('drop');
+        }
+
+        function checkAnswers() {
+            let correct = 0;
+            let totalSlots = 0;
+
+            slots.forEach(slot => {
+                totalSlots++;
+                const slotEl = document.getElementById(slot.id);
+                const shape = slotEl.querySelector('.shape');
+
+                if (shape) {
+                    const shapeType = shape.classList[1];
+                    if (shapeType === slot.type) {
+                        correct++;
+                        slotEl.classList.add('filled');
+                        playSound('success');
+                        createBurst(slotEl);
+                    } else {
+                        slotEl.classList.remove('filled');
+                    }
+                } else {
+                    slotEl.classList.remove('filled');
+                }
+            });
+
+            updateProgress(correct, totalSlots);
+
+            const feedback = document.getElementById('feedback');
+            if (correct === totalSlots) {
+                feedback.innerHTML = '🎉 Tuyệt Vời! Chúc Mừng! 🎊';
+                feedback.className = 'feedback success';
+                playSound('complete');
+                createConfetti();
+            } else if (correct > 0) {
+                feedback.innerHTML = `👍 Giỏi lắm! ${correct}/${totalSlots} hình đúng!`;
+                feedback.className = 'feedback';
+            } else {
+                feedback.innerHTML = '🤔 Thử lại nhé!';
+                feedback.className = 'feedback';
+            }
+        }
+
+        function resetGame() {
+            shapePositions = {};
+            document.querySelectorAll('.slot').forEach(slot => {
+                const shapes = slot.querySelectorAll('.shape');
+                shapes.forEach(s => s.remove());
+                slot.classList.remove('filled');
+            });
+            document.getElementById('feedback').innerHTML = '';
+            updateProgress(0, slots.length);
+            playSound('reset');
+        }
+
+        function updateProgress(matched, total) {
+            document.getElementById('matched').textContent = matched;
+            document.getElementById('total').textContent = total;
+        }
+
+        function playSound(type) {
+            // Using Web Audio API to create simple sounds
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const now = audioContext.currentTime;
+
+            if (type === 'drop') {
+                const osc = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                osc.connect(gain);
+                gain.connect(audioContext.destination);
+                osc.frequency.setValueAtTime(400, now);
+                osc.frequency.exponentialRampToValueAtTime(200, now + 0.1);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            } else if (type === 'success') {
+                const osc = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                osc.connect(gain);
+                gain.connect(audioContext.destination);
+                osc.frequency.setValueAtTime(600, now);
+                osc.frequency.setValueAtTime(800, now + 0.1);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            } else if (type === 'complete') {
+                for (let i = 0; i < 3; i++) {
+                    const osc = audioContext.createOscillator();
+                    const gain = audioContext.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioContext.destination);
+                    osc.frequency.setValueAtTime(400 + i * 200, now + i * 0.1);
+                    osc.frequency.setValueAtTime(600 + i * 200, now + i * 0.1 + 0.1);
+                    gain.gain.setValueAtTime(0.2, now + i * 0.1);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.1 + 0.2);
+                    osc.start(now + i * 0.1);
+                    osc.stop(now + i * 0.1 + 0.2);
+                }
+            }
+        }
+
+        function createBurst(element) {
+            const rect = element.getBoundingClientRect();
+            const emojis = ['✨', '🎉', '⭐', '💫', '🌟'];
+
+            for (let i = 0; i < 5; i++) {
+                const burst = document.createElement('div');
+                burst.className = 'emoji-burst';
+                burst.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                burst.style.position = 'fixed';
+                burst.style.left = rect.left + rect.width / 2 + 'px';
+                burst.style.top = rect.top + rect.height / 2 + 'px';
+
+                const angle = (i / 5) * Math.PI * 2;
+                const tx = Math.cos(angle) * 100;
+                const ty = Math.sin(angle) * 100;
+
+                burst.style.setProperty('--tx', tx + 'px');
+                burst.style.setProperty('--ty', ty + 'px');
+
+                document.body.appendChild(burst);
+
+                setTimeout(() => burst.remove(), 1000);
+            }
+        }
+
+        function createConfetti() {
+            const colors = ['#FF1493', '#FFD700', '#00FF00', '#00A8FF', '#FF6B9D'];
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.style.position = 'fixed';
+                confetti.style.left = Math.random() * 100 + '%';
+                confetti.style.top = '-10px';
+                confetti.style.width = '10px';
+                confetti.style.height = '10px';
+                confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.borderRadius = '50%';
+                confetti.style.pointerEvents = 'none';
+                confetti.style.animation = `fall ${2 + Math.random() * 1}s linear`;
+                document.body.appendChild(confetti);
+
+                setTimeout(() => confetti.remove(), 3000);
+            }
+        }
+
+        // Add falling animation
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes fall {
+                to {
+                    transform: translateY(100vh) rotate(360deg);
+                    opacity: 0;
+                }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Initialize the game
+        renderShapes();
+        renderSlots();
+        updateProgress(0, slots.length);
+    </script>
+</body>
+</html>
